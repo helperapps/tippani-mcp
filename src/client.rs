@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
@@ -36,11 +37,14 @@ pub fn ask(entry: &Path, addr: &str, req: &Value, timeout: Duration) -> Option<V
             return None;
         }
     };
-    conn.set_recv_timeout(Some(timeout)).ok()?;
     let mut req = req.clone();
     req["id"] = json!(1);
     frame::write(&mut conn, &req).ok()?;
-    frame::read(&mut conn).ok().flatten()
+    // Windows' pipes have no read timeout (interprocess refuses set_recv_timeout), so wait on a thread instead.
+    // shortcut: after a timeout that thread stays blocked until the helper answers or exits; fine for one MCP session.
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || { let _ = tx.send(frame::read(&mut conn).ok().flatten()); });
+    rx.recv_timeout(timeout).ok().flatten()
 }
 
 /// Asks every open browser at once; empty when none is reachable. One that never answers is dropped after `timeout`.
