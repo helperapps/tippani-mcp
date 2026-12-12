@@ -1,9 +1,10 @@
 # A tag v* builds every platform on its own runner (static: no runtime or C library to install), checks each build
-# starts, and publishes them with SHA256SUMS and the install scripts as a GitHub release.
+# starts, and publishes them with SHA256SUMS and the install scripts as a GitHub release, each file with a signed
+# build attestation (`gh attestation verify <file> -R helperapps/tippani-mcp`).
 name: Release
 on:
   push: { tags: ["v*"] }
-permissions: { contents: write }
+permissions: { contents: write, id-token: write, attestations: write }
 jobs:
   build:
     strategy:
@@ -39,5 +40,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: dist, merge-multiple: true }
       - run: cp install.sh install.ps1 dist/ && cd dist && sha256sum tippani-mcp-* > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/attest-build-provenance@v2
+        with: { subject-path: "dist/*" }
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes

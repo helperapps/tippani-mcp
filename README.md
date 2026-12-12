@@ -14,6 +14,9 @@ comments, live, from Chrome or Edge on this computer. Read only. Nothing goes th
 
 Remove: `~/.tippani-mcp/tippani-mcp uninstall`.
 
+Check a downloaded file was built by this repo's release workflow (from v0.1.1):
+`gh attestation verify tippani-mcp-macos-arm64 -R helperapps/tippani-mcp`.
+
 ## Tools
 
 `list_spaces`, `search`, `list_pages`, `get_page`, `get_item`. Only spaces ticked in Tippani are visible; shared
