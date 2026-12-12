@@ -18,6 +18,10 @@ impl Os {
     }
 }
 
+/// For tests: the Unix layout with short socket paths (macOS's folder in a temp dir passes its 104-byte limit), or Windows' pipes.
+#[cfg(test)]
+pub const TEST_OS: Os = if cfg!(windows) { Os::Windows } else { Os::Linux };
+
 pub fn home() -> PathBuf {
     std::env::home_dir().expect("no home folder")
 }

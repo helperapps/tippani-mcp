@@ -43,10 +43,47 @@ pub fn ask(entry: &Path, addr: &str, req: &Value, timeout: Duration) -> Option<V
     frame::read(&mut conn).ok().flatten()
 }
 
-/// Asks every open browser at once; empty when none is reachable.
-pub fn ask_all(req: &Value, endpoints: &[(PathBuf, String)]) -> Vec<Value> {
+/// Asks every open browser at once; empty when none is reachable. One that never answers is dropped after `timeout`.
+pub fn ask_all(req: &Value, endpoints: &[(PathBuf, String)], timeout: Duration) -> Vec<Value> {
     thread::scope(|s| {
-        let asks: Vec<_> = endpoints.iter().map(|(e, a)| s.spawn(move || ask(e, a, req, TIMEOUT))).collect();
+        let asks: Vec<_> = endpoints.iter().map(|(e, a)| s.spawn(move || ask(e, a, req, timeout))).collect();
         asks.into_iter().filter_map(|h| h.join().ok().flatten()).collect()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::paths::endpoint;
+    use interprocess::local_socket::{Listener, ListenerOptions};
+    use std::time::Instant;
+
+    fn listen(home: &Path, pid: u32) -> ((PathBuf, String), Listener) {
+        let (entry, addr) = endpoint(home, crate::paths::TEST_OS, pid);
+        fs::create_dir_all(entry.parent().unwrap()).unwrap();
+        let l = ListenerOptions::new().name(addr.as_str().to_fs_name::<GenericFilePath>().unwrap()).create_sync().unwrap();
+        if cfg!(windows) { fs::write(&entry, "").unwrap() }
+        ((entry, addr), l)
+    }
+
+    #[test]
+    fn a_browser_that_never_answers_doesnt_lose_the_others_answer() {
+        let home = tempfile::tempdir().unwrap();
+        let pid = std::process::id() + 1_000_000; // a pipe name no other test uses
+        let (good, good_l) = listen(home.path(), pid);
+        let (hung, hung_l) = listen(home.path(), pid + 1);
+        thread::spawn(move || {
+            let mut c = good_l.accept().unwrap();
+            let req = frame::read(&mut c).unwrap().unwrap();
+            frame::write(&mut c, &json!({"id": req["id"], "ok": true, "data": "from the good one"})).unwrap();
+            thread::sleep(Duration::from_secs(5)); // keep the connection while the other times out
+        });
+        let held = thread::spawn(move || { let c = hung_l.accept().unwrap(); thread::sleep(Duration::from_secs(5)); drop(c) });
+        let start = Instant::now();
+        let got = ask_all(&json!({"type": "ai.listSpaces"}), &[hung.clone(), good], Duration::from_millis(500));
+        assert!(start.elapsed() < Duration::from_secs(3), "waited {:?}", start.elapsed());
+        assert_eq!(got, vec![json!({"id": 1, "ok": true, "data": "from the good one"})]);
+        assert!(hung.0.exists()); // alive, only slow: its entry stays
+        drop(held);
+    }
 }

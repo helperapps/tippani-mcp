@@ -70,7 +70,7 @@ pub fn run(mut input: impl Read, output: impl Write + Send + 'static, entry: &Pa
     hello
 }
 
-#[cfg(all(test, unix))] // Windows' pipes: CI builds there; the end-to-end test is macOS
+#[cfg(test)] // runs on Windows' named pipes too (CI); the end-to-end test is macOS
 mod tests {
     use super::*;
     use crate::client;
@@ -79,17 +79,20 @@ mod tests {
     #[test]
     fn relays_with_its_own_ids_answers_the_right_caller_and_cleans_up() {
         let home = tempfile::tempdir().unwrap();
-        let (entry, addr) = crate::paths::endpoint(home.path(), crate::paths::Os::Linux, 4242);
+        let os = crate::paths::TEST_OS;
+        let (entry, addr) = crate::paths::endpoint(home.path(), os, std::process::id() + 2_000_000);
         let (browser_in, mut to_helper) = io::pipe().unwrap(); // what "Chrome" sends
         let (mut from_helper, helper_out) = io::pipe().unwrap(); // what the helper sends "Chrome"
         let (e, a) = (entry.clone(), addr.clone());
         let helper = thread::spawn(move || run(browser_in, helper_out, &e, &a));
         assert_eq!(frame::read(&mut from_helper).unwrap(), Some(json!({"type": "hello"})));
+        #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             assert_eq!(fs::metadata(&entry).unwrap().permissions().mode() & 0o777, 0o600);
+            assert_eq!(fs::metadata(entry.parent().unwrap()).unwrap().permissions().mode() & 0o777, 0o700);
         }
-        assert_eq!(client::endpoints(home.path(), crate::paths::Os::Linux), vec![(entry.clone(), addr.clone())]);
+        assert_eq!(client::endpoints(home.path(), os), vec![(entry.clone(), addr.clone())]);
         // "Tippani": answers each request by the id the helper gave it.
         let tippani = thread::spawn(move || {
             let mut seen = vec![];
@@ -118,10 +121,13 @@ mod tests {
     #[test]
     fn a_dead_helpers_socket_is_removed() {
         let home = tempfile::tempdir().unwrap();
-        let (entry, addr) = crate::paths::endpoint(home.path(), crate::paths::Os::Linux, 1);
+        let (entry, addr) = crate::paths::endpoint(home.path(), crate::paths::TEST_OS, std::process::id() + 3_000_000);
         fs::create_dir_all(entry.parent().unwrap()).unwrap();
+        #[cfg(unix)]
         drop(std::os::unix::net::UnixListener::bind(&entry).unwrap()); // a socket file nobody listens on
-        assert_eq!(client::ask_all(&json!({"type": "ai.listSpaces"}), &[(entry.clone(), addr)]), Vec::<Value>::new());
+        #[cfg(windows)]
+        fs::write(&entry, "").unwrap(); // a marker whose pipe is gone
+        assert_eq!(client::ask_all(&json!({"type": "ai.listSpaces"}), &[(entry.clone(), addr)], Duration::from_secs(5)), Vec::<Value>::new());
         assert!(!entry.exists());
     }
 }

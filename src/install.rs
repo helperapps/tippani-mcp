@@ -114,6 +114,23 @@ mod tests {
     }
 
     #[test]
+    fn linux_writes_manifests_under_config_for_each_browser_present() {
+        let home = tempfile::tempdir().unwrap();
+        let home = home.path();
+        let edge = home.join(".config/microsoft-edge");
+        fs::create_dir_all(&edge).unwrap(); // Edge is installed; Chrome isn't
+        let done = install(home, Os::Linux, &fake_exe(home), &mut |_| panic!("no registry on Linux"), &mut |_| {}).unwrap();
+        assert_eq!(done, ["Edge"]);
+        let file = edge.join(format!("NativeMessagingHosts/{HOST}.json"));
+        let manifest: serde_json::Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+        assert_eq!(manifest["path"], program(home, Os::Linux).to_string_lossy().as_ref());
+        assert!(!home.join(".config/google-chrome").exists());
+        uninstall(home, Os::Linux, &mut |_| Ok(()), &mut |_| {}).unwrap();
+        assert!(!file.exists());
+        assert!(!install_dir(home).exists());
+    }
+
+    #[test]
     fn windows_registers_the_manifest_for_both_browsers_and_moves_a_running_copy_aside() {
         let home = tempfile::tempdir().unwrap();
         let home = home.path();

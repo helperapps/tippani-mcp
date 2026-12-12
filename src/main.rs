@@ -25,7 +25,7 @@ fn main() {
     } else {
         match args.first().map(String::as_str) {
             None => {
-                let ask = |req: &serde_json::Value| client::ask_all(req, &client::endpoints(&home, os));
+                let ask = |req: &serde_json::Value| client::ask_all(req, &client::endpoints(&home, os), client::TIMEOUT);
                 mcp::run(io::stdin().lock(), io::stdout(), &ask)
             }
             Some("install") => std::env::current_exe().and_then(|exe| install::install(&home, os, &exe, &mut reg, &mut |l| println!("{l}"))).map(drop),
