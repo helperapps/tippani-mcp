@@ -1,0 +1,43 @@
+# A tag v* builds every platform on its own runner (static: no runtime or C library to install), checks each build
+# starts, and publishes them with SHA256SUMS and the install scripts as a GitHub release.
+name: Release
+on:
+  push: { tags: ["v*"] }
+permissions: { contents: write }
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { runner: macos-latest, target: aarch64-apple-darwin, name: tippani-mcp-macos-arm64 }
+          - { runner: macos-latest, target: x86_64-apple-darwin, name: tippani-mcp-macos-x64 } # Rosetta
+          - { runner: ubuntu-latest, target: x86_64-unknown-linux-musl, name: tippani-mcp-linux-x64 }
+          - { runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, name: tippani-mcp-linux-arm64 }
+          - { runner: windows-latest, target: x86_64-pc-windows-msvc, name: tippani-mcp-windows-x64.exe }
+          - { runner: windows-11-arm, target: aarch64-pc-windows-msvc, name: tippani-mcp-windows-arm64.exe }
+    runs-on: ${{ matrix.runner }}
+    env:
+      RUSTFLAGS: ${{ contains(matrix.target, 'windows') && '-C target-feature=+crt-static' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - shell: bash
+        run: |
+          src=target/${{ matrix.target }}/release/tippani-mcp${{ contains(matrix.target, 'windows') && '.exe' || '' }}
+          mkdir out && cp "$src" "out/${{ matrix.name }}"
+          test "$(./out/${{ matrix.name }} --version)" = "tippani-mcp ${GITHUB_REF_NAME#v}"
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.name }}", path: "out/${{ matrix.name }}" }
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - run: cp install.sh install.ps1 dist/ && cd dist && sha256sum tippani-mcp-* > SHA256SUMS && cat SHA256SUMS
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes

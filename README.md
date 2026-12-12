@@ -5,12 +5,14 @@ comments, live, from Chrome or Edge on this computer. Read only. Nothing goes th
 
 ## Set up
 
-1. `npx tippani-mcp install` (or `bunx tippani-mcp install`)
+1. Install (downloads this computer's build from the latest release and checks it against `SHA256SUMS`):
+   - macOS / Linux: `curl -fsSL https://github.com/helperapps/tippani-mcp/releases/latest/download/install.sh | sh`
+   - Windows (PowerShell): `irm https://github.com/helperapps/tippani-mcp/releases/latest/download/install.ps1 | iex`
 2. In Tippani: Settings › AI access › on, then tick the spaces AI may read.
 3. Add it to Claude Code: `claude mcp add tippani -- ~/.tippani-mcp/tippani-mcp`
-   (Claude desktop: the `install` output prints the config lines.)
+   (Windows: `%USERPROFILE%\.tippani-mcp\tippani-mcp.exe`; Claude desktop: the install output prints the lines.)
 
-Remove: `npx tippani-mcp uninstall`.
+Remove: `~/.tippani-mcp/tippani-mcp uninstall`.
 
 ## Tools
 
@@ -24,5 +26,7 @@ only this user can reach. The MCP server Claude starts asks every such socket, s
 
 ## Develop
 
-`bun install`, `bun test`, `bun run check`, `bun run build` (→ `dist/cli.js`). The end-to-end test lives in the
-Tippani repo: `tests/e2e/ai.e2e.ts`.
+Rust, two dependencies (`serde_json`, `interprocess`). `cargo test`, `cargo clippy -- -D warnings`,
+`cargo build --release` (≈400 KB). Release: push a `v*` tag matching `Cargo.toml`'s version; the Release workflow
+builds macOS, Linux (musl) and Windows for x64 and arm64 and publishes them with `SHA256SUMS` and the install scripts.
+The end-to-end test lives in the Tippani repo: `tests/e2e/ai.e2e.ts`.
