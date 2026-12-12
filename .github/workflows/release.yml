@@ -1,9 +1,10 @@
-# A tag v* builds every platform on its own runner (static: no runtime or C library to install), checks each build
-# starts, and publishes them with SHA256SUMS and the install scripts as a GitHub release, each file with a signed
+# A tag v* builds every platform on its own runner (static: no runtime or C library to install), runs each build
+# through scripts/smoke.py (a real request, browser side to MCP side), and publishes them with SHA256SUMS and the install scripts as a GitHub release, each file with a signed
 # build attestation (`gh attestation verify <file> -R helperapps/tippani-mcp`).
 name: Release
 on:
   push: { tags: ["v*"] }
+  workflow_dispatch: # build and smoke-test every platform without publishing
 permissions: { contents: write, id-token: write, attestations: write }
 jobs:
   build:
@@ -24,16 +25,22 @@ jobs:
       - if: contains(matrix.target, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
       - run: cargo build --release --locked --target ${{ matrix.target }}
       - shell: bash
         run: |
           src=target/${{ matrix.target }}/release/tippani-mcp${{ contains(matrix.target, 'windows') && '.exe' || '' }}
           mkdir out && cp "$src" "out/${{ matrix.name }}"
-          test "$(./out/${{ matrix.name }} --version)" = "tippani-mcp ${GITHUB_REF_NAME#v}"
+          want="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then test "$GITHUB_REF_NAME" = "v$want"; fi
+          test "$(./out/${{ matrix.name }} --version)" = "tippani-mcp $want"
+          python scripts/smoke.py "out/${{ matrix.name }}"
       - uses: actions/upload-artifact@v4
         with: { name: "${{ matrix.name }}", path: "out/${{ matrix.name }}" }
   publish:
     needs: build
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
