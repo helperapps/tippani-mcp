@@ -17,6 +17,13 @@ Remove: `~/.tippani-mcp/tippani-mcp uninstall`.
 Check a downloaded file was built by this repo's release workflow (from v0.1.1):
 `gh attestation verify tippani-mcp-macos-arm64 -R helperapps/tippani-mcp`.
 
+## For AI agents installing this
+
+Run the install line for this OS (above), then register `~/.tippani-mcp/tippani-mcp` (Windows:
+`%USERPROFILE%\.tippani-mcp\tippani-mcp.exe`) as a stdio MCP server named `tippani`, with no arguments, in the AI
+app's own MCP settings. The person still has to turn on Tippani › Settings › AI access and tick the spaces it may read:
+until then every tool answers "Tippani isn't reachable".
+
 ## Tools
 
 `list_spaces`, `search`, `list_pages`, `get_page`, `get_item`. Only spaces ticked in Tippani are visible; shared

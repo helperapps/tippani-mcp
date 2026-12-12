@@ -55,8 +55,11 @@ pub fn install(home: &Path, os: Os, exe: &Path, reg: Reg, log: Log) -> io::Resul
     let p = prog.display();
     log(if done.is_empty() { "Neither Chrome nor Edge was found. Install one, then run this again.".into() } else { format!("Tippani can now reach tippani-mcp from {}.", done.join(" and ")) });
     log("Turn on Tippani › Settings › AI access, and choose the spaces AI may read.".into());
-    log(format!("Then add it to Claude Code:  claude mcp add tippani -- \"{p}\""));
-    log(format!("Claude desktop: Settings › Developer › Edit config, under \"mcpServers\":  \"tippani\": {{ \"command\": {} }}", json!(prog)));
+    log(String::new());
+    log("Then add tippani-mcp to your AI app as an MCP server (stdio, no arguments):".into());
+    log(format!("  Claude Code:  claude mcp add tippani -- \"{p}\""));
+    log("  Any other app (Claude desktop, Cursor, VS Code, ...): in its MCP settings,".into());
+    log(format!("    \"tippani\": {{ \"command\": {} }}", json!(prog)));
     Ok(done)
 }
 
@@ -68,7 +71,7 @@ pub fn uninstall(home: &Path, os: Os, reg: Reg, log: Log) -> io::Result<()> {
     }
     // Windows keeps a running program's file: what's left goes with the next uninstall.
     let _ = fs::remove_dir_all(install_dir(home));
-    log("tippani-mcp is removed. Remove it from Claude too:  claude mcp remove tippani".into());
+    log("tippani-mcp is removed. Remove it from your AI app too (Claude Code: claude mcp remove tippani).".into());
     Ok(())
 }
 
@@ -104,7 +107,9 @@ mod tests {
         assert_eq!(manifest["type"], "stdio");
         assert!(manifest["allowed_origins"].as_array().unwrap().contains(&json!("chrome-extension://fpndickjmlmgidkfloncmimlohajjkic/")));
         assert!(!home.join("Library/Application Support/Microsoft Edge").exists());
-        assert!(lines.join("\n").contains(&format!("claude mcp add tippani -- \"{}\"", prog.display())));
+        let out = lines.join("\n");
+        assert!(out.contains(&format!("claude mcp add tippani -- \"{}\"", prog.display())));
+        assert!(out.contains(&format!("\"tippani\": {{ \"command\": {} }}", json!(prog)))); // for every other MCP app
         // Again, from the installed copy itself: still fine.
         install(home, Os::Mac, &prog, &mut |_| Ok(()), &mut |_| {}).unwrap();
         assert_eq!(fs::read_to_string(&prog).unwrap(), "binary");
