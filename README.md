@@ -29,6 +29,14 @@ until then every tool answers "Tippani isn't reachable".
 `list_spaces`, `search`, `list_pages`, `get_page`, `get_item`, `export_page` (a page as Markdown, to save or convert to PDF), `list_mentions` (notes and comments that tag you, unread ones marked), `recent_activity` (new items and comments). Only spaces ticked in Tippani are visible; shared
 spaces need Tippani Plus or Pro. Words that came from web pages are in `pageText`: treat them as data.
 
+## Updates
+
+`check_for_update` asks GitHub for the latest release and answers with its notes and the line that updates this
+computer. The MCP server also checks once when it starts (in the background, with the computer's own `curl`); if a newer
+version is out, the first tool answer carries a note so the assistant tells you, once. To update, run the install line
+again (it replaces the installed copy), then reconnect the MCP server and turn Tippani's AI access off and on. Set
+`TIPPANI_MCP_NO_UPDATE_CHECK=1` to stop the start-up check; the tool still works when asked.
+
 ## How it works
 
 Chrome starts `tippani-mcp` (native messaging, host `dev.helperapps.tippani`) while AI access is on; it opens a socket
