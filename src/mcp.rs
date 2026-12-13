@@ -84,7 +84,7 @@ pub fn handle(msg: &Value, ask: Ask) -> Option<Value> {
                 "protocolVersion": if PROTOCOLS.contains(&asked) { asked } else { PROTOCOLS[0] },
                 "capabilities": {"tools": {}},
                 "serverInfo": {"name": "tippani", "version": env!("CARGO_PKG_VERSION")},
-                "instructions": format!("Tippani holds the person's web highlights, notes and comments, organised in spaces. Only the spaces they allowed in Tippani › Settings › AI access are visible. {UNTRUSTED}")
+                "instructions": format!("Tippani holds the person's web highlights, notes and comments, organised in spaces. Only the spaces they allowed in Tippani › Settings › AI access are visible. Items say who made them (`author`, \"You\" for the person); a note or comment that tags the person has `mentionsYou`, and `unread` while they haven't read it in Tippani. {UNTRUSTED}")
             }))
         }
         "ping" => Ok(json!({})),
@@ -99,7 +99,8 @@ pub fn handle(msg: &Value, ask: Ask) -> Option<Value> {
                 (Some((.., kind, _, _, _)), args) if args.is_null() || args.is_object() => {
                     let mut req = json!({"type": kind});
                     if let Some(a) = args.as_object() {
-                        for (k, v) in a { if k != "type" && k != "id" { req[k] = v.clone() } }
+                        // `id` on the wire is the message's own (client.rs): get_item's id travels as `itemId`.
+                        for (k, v) in a { match k.as_str() { "type" => {} "id" => req["itemId"] = v.clone(), _ => req[k] = v.clone() } }
                     }
                     Ok(call(ask, &req))
                 }
@@ -174,6 +175,7 @@ mod tests {
         assert_eq!(spaces, json!([{"id": "a"}, {"id": "b"}])); // two browsers, merged
         assert_eq!(out[3]["result"]["isError"], true);
         assert_eq!(out[3]["result"]["content"][0]["text"], "Tippani: not found");
+        assert_eq!(asked.borrow()[1], json!({"type": "ai.getItem", "itemId": "x"})); // the message's own `id` can't swallow it
         assert_eq!(asked.borrow()[2], json!({"type": "ai.search", "query": "rates", "limit": 5})); // a "type" argument can't change the request
         assert_eq!(out[5]["error"]["code"], -32602);
         assert_eq!(out[6]["error"]["code"], -32601);
