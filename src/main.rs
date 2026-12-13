@@ -6,6 +6,7 @@ mod install;
 mod mcp;
 mod native;
 mod paths;
+mod update;
 
 use paths::{home, Os};
 use std::io;
@@ -26,7 +27,13 @@ fn main() {
         match args.first().map(String::as_str) {
             None => {
                 let ask = |req: &serde_json::Value| client::ask_all(req, &client::endpoints(&home, os), client::TIMEOUT);
-                mcp::run(io::stdin().lock(), io::stdout(), &ask)
+                // Once per start, in the background: a newer release is told to the assistant with the first answer.
+                let found = std::sync::Arc::new(std::sync::OnceLock::new());
+                if std::env::var_os("TIPPANI_MCP_NO_UPDATE_CHECK").is_none() {
+                    let f = found.clone();
+                    std::thread::spawn(move || if let Ok(r) = update::latest() && update::newer(update::CURRENT, &r.version) { let _ = f.set(r); });
+                }
+                mcp::run(io::stdin().lock(), io::stdout(), &ask, &mcp::Updates::new(&update::latest, &found))
             }
             Some("install") => std::env::current_exe().and_then(|exe| install::install(&home, os, &exe, &mut reg, &mut |l| println!("{l}"))).map(drop),
             Some("uninstall") => install::uninstall(&home, os, &mut reg, &mut |l| println!("{l}")),
