@@ -105,7 +105,11 @@ mod tests {
         assert_eq!(manifest["name"], HOST);
         assert_eq!(manifest["path"], prog.to_string_lossy().as_ref());
         assert_eq!(manifest["type"], "stdio");
-        assert!(manifest["allowed_origins"].as_array().unwrap().contains(&json!("chrome-extension://fpndickjmlmgidkfloncmimlohajjkic/")));
+        assert_eq!(manifest["allowed_origins"], json!([
+            "chrome-extension://fpndickjmlmgidkfloncmimlohajjkic/",
+            "chrome-extension://nnjcaobkglmbdofnokhpeclcicblbofo/",
+            "chrome-extension://jhmhknmekdcdeplmklmjhbnegblmhlii/",
+        ]));
         assert!(!home.join("Library/Application Support/Microsoft Edge").exists());
         let out = lines.join("\n");
         assert!(out.contains(&format!("claude mcp add tippani -- \"{}\"", prog.display())));

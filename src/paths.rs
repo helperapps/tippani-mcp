@@ -6,7 +6,8 @@ pub const HOST: &str = "dev.helperapps.tippani";
 /// The extension ids allowed to start the helper.
 pub const EXTENSION_IDS: &[&str] = &[
     "fpndickjmlmgidkfloncmimlohajjkic", // development build (wxt.config.ts key)
-    // ponytail: add the Chrome Web Store and Edge Add-ons ids when Tippani is published, then release.
+    "nnjcaobkglmbdofnokhpeclcicblbofo", // Chrome Web Store
+    "jhmhknmekdcdeplmklmjhbnegblmhlii", // Edge Add-ons
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

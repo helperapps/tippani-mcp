@@ -2,6 +2,11 @@
 
 Each version's section is its GitHub release's notes (release.yml), and what `check_for_update` shows.
 
+## 0.1.4
+
+- Ready for Tippani's Chrome Web Store and Microsoft Edge Add-ons versions, once they are out. Already have
+  tippani-mcp? Run the install line again, so your browser lets the store version start it.
+
 ## 0.1.3
 
 - **Fixed:** `get_item` always answered "bad request" (its `id` was dropped on the way to Tippani).
