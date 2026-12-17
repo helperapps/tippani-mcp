@@ -33,7 +33,7 @@ def main(binary):
     home = tempfile.mkdtemp(prefix="tmcp", dir=None if os.name == "nt" else "/tmp")
     env = {**os.environ, "HOME": home, "USERPROFILE": home}
 
-    helper = subprocess.Popen([binary, "chrome-extension://smoke/"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env)
+    helper = subprocess.Popen([binary, "chrome-extension://fpndickjmlmgidkfloncmimlohajjkic/"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env)
     assert read_frame(helper.stdout) == {"type": "hello"}, "the helper didn't say hello"
 
     seen = []

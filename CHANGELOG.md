@@ -2,6 +2,10 @@
 
 Each version's section is its GitHub release's notes (release.yml), and what `check_for_update` shows.
 
+## Unreleased
+
+- Starts only for Tippani: it checks the extension's id itself, as well as the browser doing so.
+
 ## 0.1.4
 
 - Ready for Tippani's Chrome Web Store and Microsoft Edge Add-ons versions, once they are out. Already have
