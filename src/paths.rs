@@ -10,6 +10,16 @@ pub const EXTENSION_IDS: &[&str] = &[
     "jhmhknmekdcdeplmklmjhbnegblmhlii", // Edge Add-ons
 ];
 
+/// The origin as an allowed extension has it, in the manifest and as the browser passes it.
+pub fn origin(id: &str) -> String {
+    format!("chrome-extension://{id}/")
+}
+
+/// Is this origin, as the browser passes it, one of Tippani's builds?
+pub fn is_tippani(from: &str) -> bool {
+    EXTENSION_IDS.iter().any(|id| from == origin(id))
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Os { Mac, Linux, Windows }
 
@@ -83,4 +93,17 @@ pub fn registry_keys() -> [(&'static str, String); 2] {
         ("Chrome", format!(r"HKCU\Software\Google\Chrome\NativeMessagingHosts\{HOST}")),
         ("Edge", format!(r"HKCU\Software\Microsoft\Edge\NativeMessagingHosts\{HOST}")),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_tippanis_origins() {
+        assert!(EXTENSION_IDS.iter().all(|id| is_tippani(&format!("chrome-extension://{id}/"))));
+        for other in ["chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/", "chrome-extension://", "chrome-extension://nnjcaobkglmbdofnokhpeclcicblbofo.evil/"] {
+            assert!(!is_tippani(other), "{other}");
+        }
+    }
 }

@@ -1,6 +1,6 @@
 //! `tippani-mcp install`: puts this program in ~/.tippani-mcp and tells Chrome and Edge where it is (their native
 //! messaging host manifests). `uninstall` takes both away.
-use crate::paths::{browsers, install_dir, program, registry_keys, Os, EXTENSION_IDS, HOST};
+use crate::paths::{browsers, install_dir, origin, program, registry_keys, Os, EXTENSION_IDS, HOST};
 use serde_json::json;
 use std::fs;
 use std::io;
@@ -32,7 +32,7 @@ pub fn install(home: &Path, os: Os, exe: &Path, reg: Reg, log: Log) -> io::Resul
     fs::create_dir_all(install_dir(home))?;
     let prog = program(home, os);
     put(exe, &prog, os)?;
-    let origins: Vec<String> = EXTENSION_IDS.iter().map(|id| format!("chrome-extension://{id}/")).collect();
+    let origins: Vec<String> = EXTENSION_IDS.iter().map(|id| origin(id)).collect();
     let manifest = serde_json::to_string_pretty(&json!({
         "name": HOST, "description": "Tippani AI access", "path": prog, "type": "stdio", "allowed_origins": origins
     }))?;

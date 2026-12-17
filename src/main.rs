@@ -20,7 +20,12 @@ fn reg(args: &[&str]) -> io::Result<()> {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let (home, os) = (home(), Os::this());
-    let result = if args.iter().any(|a| a.starts_with("chrome-extension://")) {
+    let result = if let Some(origin) = args.iter().find(|a| a.starts_with("chrome-extension://")) {
+        // The browser already starts us only for the ids in our manifest; this also stops one that was edited.
+        if !paths::is_tippani(origin) {
+            eprintln!("tippani-mcp: not started by Tippani: {origin}");
+            exit(1);
+        }
         let (entry, addr) = paths::endpoint(&home, os, std::process::id());
         native::run(io::stdin(), io::stdout(), &entry, &addr)
     } else {
