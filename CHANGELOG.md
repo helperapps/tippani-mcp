@@ -2,9 +2,10 @@
 
 Each version's section is its GitHub release's notes (release.yml), and what `check_for_update` shows.
 
-## Unreleased
+## 0.1.5
 
-- Starts only for Tippani: it checks the extension's id itself, as well as the browser doing so.
+- Starts only for Tippani: it checks the extension's id itself, as well as the browser doing so. Tippani is now in
+  the Chrome Web Store; run the install line again to update.
 
 ## 0.1.4
 
